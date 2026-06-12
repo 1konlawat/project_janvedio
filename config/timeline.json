@@ -1,0 +1,27 @@
+[
+  {
+    "bg_color": "red",
+    "fg_color": "yellow",
+    "start_time": 0.0
+  },
+  {
+    "bg_color": "yellow",
+    "fg_color": "green",
+    "start_time": 1.5
+  },
+  {
+    "bg_color": "green",
+    "fg_color": "orange",
+    "start_time": 3.0
+  },
+  {
+    "bg_color": "orange",
+    "fg_color": "blue",
+    "start_time": 4.5
+  },
+  {
+    "bg_color": "blue",
+    "fg_color": "red",
+    "start_time": 6.0
+  }
+]

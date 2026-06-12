@@ -1,0 +1,213 @@
+import os
+import random
+from datetime import datetime
+from pathlib import Path
+from PIL import Image, ImageOps
+import numpy as np
+
+# --- 🛠️ MONKEY PATCH: แก้บัค MoviePy ตีกับ Pillow เวอร์ชันใหม่ ---
+if not hasattr(Image, 'ANTIALIAS'):
+    Image.ANTIALIAS = Image.Resampling.LANCZOS
+# ----------------------------------------------------------------
+
+print("🔄 กำลังโหลดเอ็นจิ้น AI และระบบตัดต่อ V7.6 (Integrated Filter)... (กรุณารอสักครู่)")
+from moviepy.editor import ImageClip, concatenate_videoclips, CompositeVideoClip
+from rembg import remove
+
+# 🟢 ดึงเครื่องมือฟิลเตอร์มาจากไฟล์ video_filters.py ที่เราสร้างไว้
+from video_filters import apply_ai_bypass_filter
+
+# ==========================================
+# 1. ตั้งค่า Path ระบบ
+# ==========================================
+BASE_DIR = Path(r"C:\Users\KK_KK\OneDrive\project")
+CSV_PATH = BASE_DIR / "hooks.csv"
+ASSETS_DIR = BASE_DIR / "assets"
+OUTPUT_DIR = BASE_DIR / "output"
+LOG_DIR = BASE_DIR / "logs"
+CACHE_DIR = BASE_DIR / "cache"
+
+PRODUCTION_LOG = LOG_DIR / "production_log.txt"
+USED_ASSETS_LOG = LOG_DIR / "used_assets.txt"
+
+for directory in [CACHE_DIR, OUTPUT_DIR, LOG_DIR]:
+    directory.mkdir(parents=True, exist_ok=True)
+
+OVERLAY_BLOCKS = [
+    {"bg_color": "red", "fg_color": "yellow"},   
+    {"bg_color": "yellow", "fg_color": "green"}, 
+    {"bg_color": "green", "fg_color": "orange"}, 
+    {"bg_color": "orange", "fg_color": "blue"},  
+    {"bg_color": "blue", "fg_color": "red"}      
+]
+
+# ==========================================
+# 2. ฟังก์ชันย่อย
+# ==========================================
+def get_random_hook(file_path):
+    if not file_path.exists():
+        return "สไตล์การแต่งตัวแนวสตรีทแวร์ยอดนิยม"
+    with open(file_path, mode='r', encoding='utf-8') as file:
+        hooks = [line.strip() for line in file.readlines() if line.strip()]
+    return random.choice(hooks) if hooks else "สไตล์การแต่งตัวแนวสตรีทแวร์ยอดนิยม"
+
+def load_used_assets():
+    if not USED_ASSETS_LOG.exists():
+        return set()
+    with open(USED_ASSETS_LOG, "r", encoding="utf-8") as file:
+        return set(line.strip() for line in file.readlines() if line.strip())
+
+def save_used_asset(asset_path):
+    with open(USED_ASSETS_LOG, "a", encoding="utf-8") as file:
+        file.write(f"{asset_path}\n")
+
+def process_and_cache_images(img_path, color_name):
+    input_image = Image.open(img_path).convert("RGBA")
+    try:
+        input_image = ImageOps.exif_transpose(input_image)
+    except:
+        pass
+    
+    master_image = ImageOps.fit(input_image, (1080, 1920), Image.Resampling.LANCZOS)
+    full_cache_path = CACHE_DIR / f"{color_name}_full.png"
+    master_image.convert("RGB").save(full_cache_path)
+    
+    print(f"     ✂️ AI กำลังเจาะลบพื้นหลังรูปที่สุ่มได้ (สล็อต {color_name})...")
+    nobg_image = remove(master_image.convert("RGBA"))
+    
+    nobg_cache_path = CACHE_DIR / f"{color_name}_nobg.png"
+    nobg_image.save(nobg_cache_path)
+    
+    print(f"     ✅ จัดเตรียมเลเยอร์สล็อต {color_name} เรียบร้อย!")
+    return str(full_cache_path), str(nobg_cache_path)
+
+# ==========================================
+# 3. โครงสร้างหลัก (Main Pipeline)
+# ==========================================
+def generate_overlay_fashion_video(target_dir, output_path, hook_text, clip_index):
+    colors_keys = ['red', 'yellow', 'green', 'orange', 'blue']
+    used_assets = load_used_assets()
+    selected_outfits = {}
+    
+    print(f"\n🎲 [{clip_index}] เริ่มต้นสุ่มคอลเลกชันเสื้อผ้าแบบอิสระ...")
+    
+    all_images = [str(f) for f in target_dir.iterdir() if f.is_file() and f.suffix.lower() in ('.png', '.jpg', '.jpeg')]
+    
+    if len(all_images) < 5:
+        print(f"⚠️ โฟลเดอร์ {target_dir.name} มีรูปไม่ถึง 5 รูป! ข้ามการทำคลิปนี้...")
+        return False
+        
+    fresh_images = [img for img in all_images if img not in used_assets]
+    final_pool = fresh_images if len(fresh_images) >= 5 else all_images
+    chosen_images = random.sample(final_pool, 5)
+
+    for idx, key in enumerate(colors_keys):
+        chosen_img = chosen_images[idx]
+        save_used_asset(chosen_img)
+        print(f"   🔹 สล็อต [{key.upper()}] สุ่มได้ภาพ: {Path(chosen_img).name}")
+        
+        full_cache, nobg_cache = process_and_cache_images(chosen_img, key.upper())
+        selected_outfits[key] = {
+            'full_cache_path': full_cache,
+            'nobg_cache_path': nobg_cache
+        }
+
+    all_track_clips = []
+    print("\n🎞️ เริ่มคำนวณไทม์ไลน์ระบบ Dynamic Time Allocation (เป้าหมาย 16.0 วินาที)...")
+    
+    TOTAL_DURATION = 16.0      
+    TOTAL_LOOPS = 3             
+    BASE_DURATION = TOTAL_DURATION / TOTAL_LOOPS  
+    NUM_BLOCKS = len(OVERLAY_BLOCKS)              
+    BLOCK_DURATION = BASE_DURATION / NUM_BLOCKS   
+    FG_DURATION = BLOCK_DURATION * (0.5 / 1.5)    
+    FG_START_OFFSET = BLOCK_DURATION - FG_DURATION 
+
+    for idx, block in enumerate(OVERLAY_BLOCKS):
+        bg_color = block["bg_color"]
+        fg_color = block["fg_color"]
+        start_time = idx * BLOCK_DURATION  
+
+        # 1. เลเยอร์ฐานล่าง
+        bg_path = selected_outfits[bg_color]['full_cache_path']
+        bg_clip = ImageClip(bg_path).set_duration(BLOCK_DURATION).set_start(start_time)
+        all_track_clips.append(bg_clip)
+
+        # 2. เลเยอร์ซ้อนบน
+        fg_path = selected_outfits[fg_color]['nobg_cache_path']
+        fg_clip = ImageClip(fg_path).set_duration(FG_DURATION).set_start(start_time + FG_START_OFFSET).set_position((0, 0))
+        all_track_clips.append(fg_clip)
+
+    # ประกอบโครงสร้างหลักและวนลูป 3 รอบ
+    base_video = CompositeVideoClip(all_track_clips, size=(1080, 1920)).set_duration(BASE_DURATION)
+    final_video = concatenate_videoclips([base_video] * TOTAL_LOOPS, method="compose")
+    
+    # ----------------------------------------------------
+    # 🟢 โยนคลิปไปเข้าฟังก์ชันล้างพิกเซลหลบ AI (ดึงมาจาก video_filters.py)
+    # ----------------------------------------------------
+    final_video = apply_ai_bypass_filter(final_video)
+    
+    # ส่งออกไฟล์
+    final_video.write_videofile(
+        str(output_path), 
+        fps=30, 
+        bitrate="5000k", 
+        codec="libx264"
+    )
+    print(f"🎉 สร้างสำเร็จเสร็จสิ้น! บันทึกไฟล์เร่งบีทความยาว 16.0 วินาทีไว้ที่: {output_path}")
+    return True
+
+# ==========================================
+# 4. เมนูสั่งการระบบ
+# ==========================================
+if __name__ == "__main__":
+    print("=======================================================")
+    print(" 🚀 เครื่องจักร AI ระบบผลิตวิดีโออัตโนมัติ V7.6")
+    print("    [INTEGRATED FILTER + 16.0S HIGH-PACED]")
+    print("=======================================================\n")
+    
+    categories = [d.name for d in ASSETS_DIR.iterdir() if d.is_dir()]
+    if not categories:
+        print("🔴 ข้อผิดพลาด: ไม่พบโฟลเดอร์หมวดหมู่สินค้าใดๆ ในโฟลเดอร์ assets/")
+        exit()
+
+    print("📁 กรุณาเลือกหมวดหมู่สินค้าที่ต้องการนำมาทำวิดีโอ:")
+    for i, cat in enumerate(categories, 1):
+        print(f"   [{i}] {cat}")
+    
+    try:
+        cat_choice = int(input("\n👉 พิมพ์หมายเลขหมวดหมู่: ").strip())
+        target_dir = ASSETS_DIR / categories[cat_choice - 1]
+    except (ValueError, IndexError):
+        print("🔴 กรอกหมายเลขไม่ถูกต้อง ระบบขอยกเลิกการทำงาน")
+        exit()
+
+    try:
+        num_clips = int(input("👉 ริคต้องการสร้างวิดีโอจำนวนกี่คลิปในรอบนี้? (กรอกเป็นตัวเลข): ").strip())
+    except ValueError:
+        print("🔴 กรุณากรอกเฉพาะตัวเลขจำนวนเต็มเท่านั้น")
+        exit()
+        
+    if num_clips <= 0:
+        print("🔴 จำนวนคลิปต้องมากกว่า 0 คลิปขึ้นไป")
+        exit()
+
+    success_count = 0
+    start_time = datetime.now()
+    
+    for i in range(1, num_clips + 1):
+        print(f"\n🎬 [กำลังผลิตคลิปที่ {i}/{num_clips} หมวด: {target_dir.name}] -------------------------")
+        hook_text = get_random_hook(CSV_PATH)
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        output_filename = f"overlay_16s_{timestamp}_{random.randint(100, 999)}.mp4"
+        final_output_path = OUTPUT_DIR / output_filename
+        
+        success = generate_overlay_fashion_video(target_dir, final_output_path, hook_text, i)
+        if success:
+            success_count += 1
+
+    print("\n=======================================================")
+    print(f"🎉 [สายพานหยุดรัน] เจนผ่านสำเร็จ: {success_count}/{num_clips} คลิป")
+    print(f"⏱️ เวลาที่ใช้รวมทั้งสิ้น: {(datetime.now() - start_time).total_seconds():.2f} วินาที")
+    print(f"📂 เปิดดูผลงานที่: {OUTPUT_DIR}")
+    print("=======================================================")
