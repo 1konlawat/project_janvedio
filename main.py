@@ -10,18 +10,20 @@ if not hasattr(Image, 'ANTIALIAS'):
     Image.ANTIALIAS = Image.Resampling.LANCZOS
 # ----------------------------------------------------------------
 
-print("🔄 กำลังโหลดเอ็นจิ้น AI และระบบตัดต่อ V7.6 (Integrated Filter)... (กรุณารอสักครู่)")
+print("🔄 กำลังโหลดเอ็นจิ้น AI และระบบตัดต่อ V7.6 (Integrated Filter + Text Hook)... (กรุณารอสักครู่)")
 from moviepy.editor import ImageClip, concatenate_videoclips, CompositeVideoClip
 from rembg import remove
 
-# 🟢 ดึงเครื่องมือฟิลเตอร์มาจากไฟล์ video_filters.py ที่เราสร้างไว้
+# 🟢 ดึงเครื่องมือฟิลเตอร์มาจากไฟล์ video_filters.py
 from video_filters import apply_ai_bypass_filter
+
+# 🟢 ดึงเครื่องมือสร้างข้อความมาจากไฟล์ text_overlay.py 
+from text_overlay import create_text_overlay
 
 # ==========================================
 # 1. ตั้งค่า Path ระบบ
 # ==========================================
 BASE_DIR = Path(r"C:\Users\KK_KK\OneDrive\project")
-CSV_PATH = BASE_DIR / "hooks.csv"
 ASSETS_DIR = BASE_DIR / "assets"
 OUTPUT_DIR = BASE_DIR / "output"
 LOG_DIR = BASE_DIR / "logs"
@@ -72,13 +74,13 @@ def process_and_cache_images(img_path, color_name):
     full_cache_path = CACHE_DIR / f"{color_name}_full.png"
     master_image.convert("RGB").save(full_cache_path)
     
-    print(f"     ✂️ AI กำลังเจาะลบพื้นหลังรูปที่สุ่มได้ (สล็อต {color_name})...")
+    print(f"    ✂️ AI กำลังเจาะลบพื้นหลังรูปที่สุ่มได้ (สล็อต {color_name})...")
     nobg_image = remove(master_image.convert("RGBA"))
     
     nobg_cache_path = CACHE_DIR / f"{color_name}_nobg.png"
     nobg_image.save(nobg_cache_path)
     
-    print(f"     ✅ จัดเตรียมเลเยอร์สล็อต {color_name} เรียบร้อย!")
+    print(f"    ✅ จัดเตรียมเลเยอร์สล็อต {color_name} เรียบร้อย!")
     return str(full_cache_path), str(nobg_cache_path)
 
 # ==========================================
@@ -104,7 +106,7 @@ def generate_overlay_fashion_video(target_dir, output_path, hook_text, clip_inde
     for idx, key in enumerate(colors_keys):
         chosen_img = chosen_images[idx]
         save_used_asset(chosen_img)
-        print(f"   🔹 สล็อต [{key.upper()}] สุ่มได้ภาพ: {Path(chosen_img).name}")
+        print(f"  🔹 สล็อต [{key.upper()}] สุ่มได้ภาพ: {Path(chosen_img).name}")
         
         full_cache, nobg_cache = process_and_cache_images(chosen_img, key.upper())
         selected_outfits[key] = {
@@ -138,12 +140,22 @@ def generate_overlay_fashion_video(target_dir, output_path, hook_text, clip_inde
         fg_clip = ImageClip(fg_path).set_duration(FG_DURATION).set_start(start_time + FG_START_OFFSET).set_position((0, 0))
         all_track_clips.append(fg_clip)
 
-    # ประกอบโครงสร้างหลักและวนลูป 3 รอบ
+    # ประกอบโครงสร้างภาพหลัก
     base_video = CompositeVideoClip(all_track_clips, size=(1080, 1920)).set_duration(BASE_DURATION)
-    final_video = concatenate_videoclips([base_video] * TOTAL_LOOPS, method="compose")
     
     # ----------------------------------------------------
-    # 🟢 โยนคลิปไปเข้าฟังก์ชันล้างพิกเซลหลบ AI (ดึงมาจาก video_filters.py)
+    # 🟢 เพิ่มเลเยอร์ Text Hook วางซ้อนบนภาพ (แสดงตลอดคลิป)
+    # ----------------------------------------------------
+    print(f"✍️ กำลังพิมพ์ข้อความฮุก: '{hook_text}' ลงบนวิดีโอ (แสดงตลอดคลิป)...")
+    text_clip = create_text_overlay(hook_text, duration=BASE_DURATION, video_size=(1080, 1920))
+    video_with_text = CompositeVideoClip([base_video, text_clip]).set_duration(BASE_DURATION)
+    # ----------------------------------------------------
+    
+    # วนลูป 3 รอบเพื่อให้ได้ความยาว 16 วินาที
+    final_video = concatenate_videoclips([video_with_text] * TOTAL_LOOPS, method="compose")
+    
+    # ----------------------------------------------------
+    # 🟢 โยนคลิปไปเข้าฟังก์ชันล้างพิกเซลหลบ AI
     # ----------------------------------------------------
     final_video = apply_ai_bypass_filter(final_video)
     
@@ -163,7 +175,7 @@ def generate_overlay_fashion_video(target_dir, output_path, hook_text, clip_inde
 if __name__ == "__main__":
     print("=======================================================")
     print(" 🚀 เครื่องจักร AI ระบบผลิตวิดีโออัตโนมัติ V7.6")
-    print("    [INTEGRATED FILTER + 16.0S HIGH-PACED]")
+    print("    [INTEGRATED FILTER + TEXT HOOK + 16.0S HIGH-PACED]")
     print("=======================================================\n")
     
     categories = [d.name for d in ASSETS_DIR.iterdir() if d.is_dir()]
@@ -177,13 +189,19 @@ if __name__ == "__main__":
     
     try:
         cat_choice = int(input("\n👉 พิมพ์หมายเลขหมวดหมู่: ").strip())
-        target_dir = ASSETS_DIR / categories[cat_choice - 1]
+        category_name = categories[cat_choice - 1]
+        target_dir = ASSETS_DIR / category_name
+        
+        # 🟢 สร้าง Path ไปยังไฟล์ .csv ให้ตรงกับชื่อหมวดหมู่อัตโนมัติ (เข้าไปดึงในโฟลเดอร์ hooks)
+        dynamic_csv_path = BASE_DIR / "hooks" / f"{category_name}.csv"
+        
+        
     except (ValueError, IndexError):
         print("🔴 กรอกหมายเลขไม่ถูกต้อง ระบบขอยกเลิกการทำงาน")
         exit()
 
     try:
-        num_clips = int(input("👉 ริคต้องการสร้างวิดีโอจำนวนกี่คลิปในรอบนี้? (กรอกเป็นตัวเลข): ").strip())
+        num_clips = int(input("👉 ต้องการสร้างวิดีโอจำนวนกี่คลิปในรอบนี้? (กรอกเป็นตัวเลข): ").strip())
     except ValueError:
         print("🔴 กรุณากรอกเฉพาะตัวเลขจำนวนเต็มเท่านั้น")
         exit()
@@ -192,12 +210,20 @@ if __name__ == "__main__":
         print("🔴 จำนวนคลิปต้องมากกว่า 0 คลิปขึ้นไป")
         exit()
 
+    # แจ้งเตือนหากยังไม่ได้สร้างไฟล์ CSV ของหมวดหมู่นี้
+    if not dynamic_csv_path.exists():
+        print(f"\n⚠️ แจ้งเตือน: ไม่พบไฟล์ข้อความ {dynamic_csv_path.name} ในโปรเจกต์")
+        print("ระบบจะใช้ข้อความสำรองแทนไปก่อนนะครับ")
+
     success_count = 0
     start_time = datetime.now()
     
     for i in range(1, num_clips + 1):
         print(f"\n🎬 [กำลังผลิตคลิปที่ {i}/{num_clips} หมวด: {target_dir.name}] -------------------------")
-        hook_text = get_random_hook(CSV_PATH)
+        
+        # ส่ง Path ไฟล์ CSV ไปสุ่มประโยคฮุก
+        hook_text = get_random_hook(dynamic_csv_path)
+        
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         output_filename = f"overlay_16s_{timestamp}_{random.randint(100, 999)}.mp4"
         final_output_path = OUTPUT_DIR / output_filename
