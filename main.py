@@ -21,18 +21,13 @@ from video_filters import apply_ai_bypass_filter
 from text_overlay import create_text_overlay
 
 # ==========================================
-# 1. ตั้งค่า Path ระบบ (แยกโฟลเดอร์โปรเจกต์ กับ โฟลเดอร์วัตถุดิบ)
+# 1. ตั้งค่า Path ระบบ
 # ==========================================
-# 🟢 1. โฟลเดอร์โปรเจกต์หลัก (เก็บไฟล์รัน, output, cache, logs, hooks)
-PROJECT_DIR = Path(r"C:\Users\KK_KK\OneDrive\project")
-
-# 🟢 2. โฟลเดอร์แหล่งเก็บรูปภาพ/วิดีโอที่ดึงมา (วัตถุดิบ)
-ASSETS_DIR = Path(r"C:\Users\KK_KK\OneDrive - Rajamangala University of Technology Phranakhon\เดสก์ท็อป\video_project\video_project\วิดิโอที่ดึง")
-
-# ตั้งค่าให้โฟลเดอร์ระบบอื่นๆ อยู่ภายใต้ PROJECT_DIR
-OUTPUT_DIR = PROJECT_DIR / "output"
-LOG_DIR = PROJECT_DIR / "logs"
-CACHE_DIR = PROJECT_DIR / "cache"
+BASE_DIR = Path(r"C:\Users\KK_KK\OneDrive\project")
+ASSETS_DIR = BASE_DIR / "assets"
+OUTPUT_DIR = BASE_DIR / "output"
+LOG_DIR = BASE_DIR / "logs"
+CACHE_DIR = BASE_DIR / "cache"
 
 PRODUCTION_LOG = LOG_DIR / "production_log.txt"
 USED_ASSETS_LOG = LOG_DIR / "used_assets.txt"
@@ -172,16 +167,6 @@ def generate_overlay_fashion_video(target_dir, output_path, hook_text, clip_inde
         codec="libx264"
     )
     print(f"🎉 สร้างสำเร็จเสร็จสิ้น! บันทึกไฟล์เร่งบีทความยาว 16.0 วินาทีไว้ที่: {output_path}")
-    
-    # --- 🛠️ ล้างแคช คืนพื้นที่แรม ป้องกันไฟล์ติดล็อก ---
-    final_video.close()
-    video_with_text.close()
-    base_video.close()
-    text_clip.close()
-    for clip in all_track_clips:
-        clip.close()
-    # -----------------------------------------------
-    
     return True
 
 # ==========================================
@@ -195,7 +180,7 @@ if __name__ == "__main__":
     
     categories = [d.name for d in ASSETS_DIR.iterdir() if d.is_dir()]
     if not categories:
-        print("🔴 ข้อผิดพลาด: ไม่พบโฟลเดอร์หมวดหมู่สินค้าใดๆ ในโฟลเดอร์ (วิดิโอที่ดึง)")
+        print("🔴 ข้อผิดพลาด: ไม่พบโฟลเดอร์หมวดหมู่สินค้าใดๆ ในโฟลเดอร์ assets/")
         exit()
 
     print("📁 กรุณาเลือกหมวดหมู่สินค้าที่ต้องการนำมาทำวิดีโอ:")
@@ -207,8 +192,9 @@ if __name__ == "__main__":
         category_name = categories[cat_choice - 1]
         target_dir = ASSETS_DIR / category_name
         
-        # 🟢 สร้าง Path ไปยังไฟล์ .csv ให้ตรงกับชื่อหมวดหมู่อัตโนมัติในโฟลเดอร์โปรเจกต์
-        dynamic_csv_path = PROJECT_DIR / "hooks" / f"{category_name}.csv"
+        # 🟢 สร้าง Path ไปยังไฟล์ .csv ให้ตรงกับชื่อหมวดหมู่อัตโนมัติ (เข้าไปดึงในโฟลเดอร์ hooks)
+        dynamic_csv_path = BASE_DIR / "hooks" / f"{category_name}.csv"
+        
         
     except (ValueError, IndexError):
         print("🔴 กรอกหมายเลขไม่ถูกต้อง ระบบขอยกเลิกการทำงาน")
@@ -250,4 +236,4 @@ if __name__ == "__main__":
     print(f"🎉 [สายพานหยุดรัน] เจนผ่านสำเร็จ: {success_count}/{num_clips} คลิป")
     print(f"⏱️ เวลาที่ใช้รวมทั้งสิ้น: {(datetime.now() - start_time).total_seconds():.2f} วินาที")
     print(f"📂 เปิดดูผลงานที่: {OUTPUT_DIR}")
-    print("=======================================================")
+    print("===================================================lk====")
