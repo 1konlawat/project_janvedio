@@ -23,7 +23,7 @@ from text_overlay import create_text_overlay
 # ==========================================
 # 1. ตั้งค่า Path ระบบ
 # ==========================================
-BASE_DIR = Path(r"C:\Users\KK_KK\OneDrive\project")
+BASE_DIR = Path(__file__).parent.resolve()
 ASSETS_DIR = BASE_DIR / "assets"
 OUTPUT_DIR = BASE_DIR / "output"
 LOG_DIR = BASE_DIR / "logs"
@@ -160,12 +160,16 @@ def generate_overlay_fashion_video(target_dir, output_path, hook_text, clip_inde
     final_video = apply_ai_bypass_filter(final_video)
     
     # ส่งออกไฟล์
+    # ส่งออกไฟล์
     final_video.write_videofile(
         str(output_path), 
         fps=30, 
         bitrate="5000k", 
-        codec="libx264"
+        codec="h264_nvenc",                    # 👈 อย่าลืมใส่ลูกน้ำ (,) ตรงนี้
+        preset="fast",                         # 👈 อย่าลืมใส่ลูกน้ำ (,) ตรงนี้ด้วย
+        ffmpeg_params=["-pix_fmt", "yuv420p"]  # 👈 บรรทัดแก้สีเพี้ยน (ไม่ต้องมีลูกน้ำเพราะเป็นบรรทัดสุดท้าย)
     )
+    9
     print(f"🎉 สร้างสำเร็จเสร็จสิ้น! บันทึกไฟล์เร่งบีทความยาว 16.0 วินาทีไว้ที่: {output_path}")
     return True
 

@@ -1,0 +1,34 @@
+.gitignore
+PlaypenSansThai-Bold.ttf
+PlaypenSansThai-Medium.ttf
+Sarabun-Bold.ttf
+Video_Automation_Plan_Report_V7.3-v3.pdf
+assets/polo_shirts/IMG_7953.JPG
+assets/polo_shirts/IMG_9115.JPG
+assets/polo_shirts/IMG_9116.JPG
+assets/polo_shirts/IMG_9118.JPG
+assets/polo_shirts/IMG_9144.PNG
+assets/sports shirt/IMG_9175.PNG
+assets/sports shirt/IMG_9176.PNG
+assets/sports shirt/IMG_9180.PNG
+assets/sports shirt/IMG_9182.PNG
+assets/sports shirt/IMG_9185.PNG
+assets/sports shirt/IMG_9189.PNG
+assets/sports shirt/IMG_9190.PNG
+assets/sports shirt/IMG_9191.PNG
+assets/sports shirt/IMG_9193.PNG
+assets/sports shirt/IMG_9195.PNG
+config/timeline.json
+folder_structure.txt
+hooks/Plaid shirt.csv
+hooks/headphones.csv
+hooks/pants.csv
+hooks/patterned_shirts.csv
+hooks/polo_shirts.csv
+hooks/sports shirt.csv
+hooks/womens_clothing.csv
+main.py
+text_overlay.py
+video_filters.py
+"\340\271\200\340\270\252\340\271\211\340\270\231\340\270\227\340\270\262\340\270\207.txt"
+"\340\271\202\340\270\204\340\271\211\340\270\224.txt"
