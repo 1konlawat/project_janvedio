@@ -187,57 +187,70 @@ if __name__ == "__main__":
         print("🔴 ข้อผิดพลาด: ไม่พบโฟลเดอร์หมวดหมู่สินค้าใดๆ ในโฟลเดอร์ assets/")
         exit()
 
-    print("📁 กรุณาเลือกหมวดหมู่สินค้าที่ต้องการนำมาทำวิดีโอ:")
-    for i, cat in enumerate(categories, 1):
-        print(f"   [{i}] {cat}")
-    
-    try:
-        cat_choice = int(input("\n👉 พิมพ์หมายเลขหมวดหมู่: ").strip())
-        category_name = categories[cat_choice - 1]
-        target_dir = ASSETS_DIR / category_name
-        
-        # 🟢 สร้าง Path ไปยังไฟล์ .csv ให้ตรงกับชื่อหมวดหมู่อัตโนมัติ (เข้าไปดึงในโฟลเดอร์ hooks)
-        dynamic_csv_path = BASE_DIR / "hooks" / f"{category_name}.csv"
-        
-        
-    except (ValueError, IndexError):
-        print("🔴 กรอกหมายเลขไม่ถูกต้อง ระบบขอยกเลิกการทำงาน")
-        exit()
+    # เก็บค่าสถิติรวมสำหรับการทำงานทั้งหมด
+    total_success_count = 0
+    program_start_time = datetime.now()
 
-    try:
-        num_clips = int(input("👉 ต้องการสร้างวิดีโอจำนวนกี่คลิปในรอบนี้? (กรอกเป็นตัวเลข): ").strip())
-    except ValueError:
-        print("🔴 กรุณากรอกเฉพาะตัวเลขจำนวนเต็มเท่านั้น")
-        exit()
+    # 🟢 ใช้ลูป while True เพื่อให้กลับมาถามใหม่ได้เรื่อยๆ
+    while True:
+        print("\n📁 กรุณาเลือกหมวดหมู่สินค้าที่ต้องการนำมาทำวิดีโอ:")
+        for i, cat in enumerate(categories, 1):
+            print(f"   [{i}] {cat}")
         
-    if num_clips <= 0:
-        print("🔴 จำนวนคลิปต้องมากกว่า 0 คลิปขึ้นไป")
-        exit()
+        try:
+            cat_choice = int(input("\n👉 พิมพ์หมายเลขหมวดหมู่: ").strip())
+            category_name = categories[cat_choice - 1]
+            target_dir = ASSETS_DIR / category_name
+            
+            dynamic_csv_path = BASE_DIR / "hooks" / f"{category_name}.csv"
+            
+        except (ValueError, IndexError):
+            print("🔴 กรอกหมายเลขไม่ถูกต้อง กรุณาลองใหม่")
+            continue  # วนกลับไปเริ่มลูปใหม่แทนที่จะปิดโปรแกรม
 
-    # แจ้งเตือนหากยังไม่ได้สร้างไฟล์ CSV ของหมวดหมู่นี้
-    if not dynamic_csv_path.exists():
-        print(f"\n⚠️ แจ้งเตือน: ไม่พบไฟล์ข้อความ {dynamic_csv_path.name} ในโปรเจกต์")
-        print("ระบบจะใช้ข้อความสำรองแทนไปก่อนนะครับ")
+        try:
+            num_clips = int(input("👉 ต้องการสร้างวิดีโอจำนวนกี่คลิปในรอบนี้? (กรอกเป็นตัวเลข): ").strip())
+        except ValueError:
+            print("🔴 กรุณากรอกเฉพาะตัวเลขจำนวนเต็มเท่านั้น")
+            continue
+            
+        if num_clips <= 0:
+            print("🔴 จำนวนคลิปต้องมากกว่า 0 คลิปขึ้นไป")
+            continue
 
-    success_count = 0
-    start_time = datetime.now()
-    
-    for i in range(1, num_clips + 1):
-        print(f"\n🎬 [กำลังผลิตคลิปที่ {i}/{num_clips} หมวด: {target_dir.name}] -------------------------")
-        
-        # ส่ง Path ไฟล์ CSV ไปสุ่มประโยคฮุก
-        hook_text = get_random_hook(dynamic_csv_path)
-        
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        output_filename = f"overlay_16s_{timestamp}_{random.randint(100, 999)}.mp4"
-        final_output_path = OUTPUT_DIR / output_filename
-        
-        success = generate_overlay_fashion_video(target_dir, final_output_path, hook_text, i)
-        if success:
-            success_count += 1
+        if not dynamic_csv_path.exists():
+            print(f"\n⚠️ แจ้งเตือน: ไม่พบไฟล์ข้อความ {dynamic_csv_path.name} ในโปรเจกต์")
+            print("ระบบจะใช้ข้อความสำรองแทนไปก่อนนะครับ")
 
+        session_success = 0
+        
+        # เริ่มกระบวนการสร้างคลิป
+        for i in range(1, num_clips + 1):
+            print(f"\n🎬 [กำลังผลิตคลิปที่ {i}/{num_clips} หมวด: {target_dir.name}] -------------------------")
+            
+            hook_text = get_random_hook(dynamic_csv_path)
+            
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            output_filename = f"overlay_16s_{timestamp}_{random.randint(100, 999)}.mp4"
+            final_output_path = OUTPUT_DIR / output_filename
+            
+            success = generate_overlay_fashion_video(target_dir, final_output_path, hook_text, i)
+            if success:
+                session_success += 1
+                total_success_count += 1
+                
+        print(f"\n✅ [เสร็จสิ้นรอบนี้] หมวด {category_name} เจนสำเร็จ: {session_success}/{num_clips} คลิป")
+
+        # 🟢 [ส่วนที่เพิ่มใหม่] ถามผู้ใช้ว่าต้องการทำสินค้าอื่นต่อหรือไม่
+        continue_choice = input("\n👉 ต้องการสร้างวิดีโอหมวดหมู่สินค้าอื่นต่อไหม? (y/n หรือกด Enter เพื่อทำต่อ, พิมพ์ n เพื่อออก): ").strip().lower()
+        
+        # ถ้าพิมพ์ n, no หรือ ไม่ ระบบจะหยุดทำงาน
+        if continue_choice in ['n', 'no', 'ไม่', 'exit', 'quit']:
+            break
+
+    # สรุปผลรวมเมื่อผู้ใช้เลือกออกจากระบบ
     print("\n=======================================================")
-    print(f"🎉 [สายพานหยุดรัน] เจนผ่านสำเร็จ: {success_count}/{num_clips} คลิป")
-    print(f"⏱️ เวลาที่ใช้รวมทั้งสิ้น: {(datetime.now() - start_time).total_seconds():.2f} วินาที")
+    print(f"🎉 [สายพานหยุดรัน] เจนผ่านสำเร็จรวมทั้งหมด: {total_success_count} คลิป")
+    print(f"⏱️ เวลาที่ใช้รวมทั้งสิ้น: {(datetime.now() - program_start_time).total_seconds():.2f} วินาที")
     print(f"📂 เปิดดูผลงานที่: {OUTPUT_DIR}")
-    print("===================================================lk====")
+    print("=======================================================")
