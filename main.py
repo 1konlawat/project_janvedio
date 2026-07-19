@@ -187,11 +187,11 @@ if __name__ == "__main__":
         print("🔴 ข้อผิดพลาด: ไม่พบโฟลเดอร์หมวดหมู่สินค้าใดๆ ในโฟลเดอร์ assets/")
         exit()
 
-    # เก็บค่าสถิติรวมสำหรับการทำงานทั้งหมด
-    total_success_count = 0
-    program_start_time = datetime.now()
+    tasks = [] # ตัวแปรสำหรับเก็บคิวงานทั้งหมด
 
-    # 🟢 ใช้ลูป while True เพื่อให้กลับมาถามใหม่ได้เรื่อยๆ
+    # ---------------------------------------------------------
+    # เฟส 1: รับคำสั่งทั้งหมดรวดเดียว จัดใส่คิว
+    # ---------------------------------------------------------
     while True:
         print("\n📁 กรุณาเลือกหมวดหมู่สินค้าที่ต้องการนำมาทำวิดีโอ:")
         for i, cat in enumerate(categories, 1):
@@ -201,15 +201,13 @@ if __name__ == "__main__":
             cat_choice = int(input("\n👉 พิมพ์หมายเลขหมวดหมู่: ").strip())
             category_name = categories[cat_choice - 1]
             target_dir = ASSETS_DIR / category_name
-            
             dynamic_csv_path = BASE_DIR / "hooks" / f"{category_name}.csv"
-            
         except (ValueError, IndexError):
             print("🔴 กรอกหมายเลขไม่ถูกต้อง กรุณาลองใหม่")
-            continue  # วนกลับไปเริ่มลูปใหม่แทนที่จะปิดโปรแกรม
+            continue 
 
         try:
-            num_clips = int(input("👉 ต้องการสร้างวิดีโอจำนวนกี่คลิปในรอบนี้? (กรอกเป็นตัวเลข): ").strip())
+            num_clips = int(input(f"👉 ต้องการสร้างวิดีโอหมวด '{category_name}' จำนวนกี่คลิป?: ").strip())
         except ValueError:
             print("🔴 กรุณากรอกเฉพาะตัวเลขจำนวนเต็มเท่านั้น")
             continue
@@ -218,18 +216,49 @@ if __name__ == "__main__":
             print("🔴 จำนวนคลิปต้องมากกว่า 0 คลิปขึ้นไป")
             continue
 
-        if not dynamic_csv_path.exists():
-            print(f"\n⚠️ แจ้งเตือน: ไม่พบไฟล์ข้อความ {dynamic_csv_path.name} ในโปรเจกต์")
-            print("ระบบจะใช้ข้อความสำรองแทนไปก่อนนะครับ")
+        # เก็บงานรอบนี้ลงในคิว
+        tasks.append({
+            "category_name": category_name,
+            "target_dir": target_dir,
+            "num_clips": num_clips,
+            "dynamic_csv_path": dynamic_csv_path
+        })
+
+        # ถามว่าจะจัดคิวหมวดอื่นเพิ่มไหม
+        continue_choice = input("\n👉 ต้องการเลือกหมวดหมู่สินค้าอื่นเข้าคิวเพิ่มอีกไหม? (y/n, พิมพ์ n เพื่อเริ่มรันทั้งหมด): ").strip().lower()
+        if continue_choice in ['n', 'no', 'ไม่']:
+            break
+
+    # ---------------------------------------------------------
+    # เฟส 2: ประมวลผลรวดเดียวตามคิวที่จัดไว้
+    # ---------------------------------------------------------
+    print("\n=======================================================")
+    print(f"⚙️ เริ่มต้นการผลิตทั้งหมด {len(tasks)} คิวงาน... (สามารถปล่อยเครื่องรันทิ้งไว้ได้เลย)")
+    print("=======================================================")
+
+    total_success_count = 0
+    total_requested = sum(task['num_clips'] for task in tasks)
+    program_start_time = datetime.now()
+
+    # ดึงคิวงานออกมาทำทีละงาน
+    for task_idx, task in enumerate(tasks, 1):
+        cat_name = task["category_name"]
+        target_dir = task["target_dir"]
+        num_clips = task["num_clips"]
+        csv_path = task["dynamic_csv_path"]
+
+        print(f"\n📦 [คิวที่ {task_idx}/{len(tasks)}] กำลังผลิตหมวด: {cat_name} จำนวน {num_clips} คลิป")
+
+        if not csv_path.exists():
+            print(f"⚠️ แจ้งเตือน: ไม่พบไฟล์ข้อความ {csv_path.name} ระบบจะใช้ข้อความสำรองแทนไปก่อน")
 
         session_success = 0
         
-        # เริ่มกระบวนการสร้างคลิป
+        # เริ่มผลิตคลิปในคิวนี้
         for i in range(1, num_clips + 1):
-            print(f"\n🎬 [กำลังผลิตคลิปที่ {i}/{num_clips} หมวด: {target_dir.name}] -------------------------")
+            print(f"\n🎬 [กำลังผลิตคลิปที่ {i}/{num_clips} ของหมวด: {cat_name}] -------------------------")
             
-            hook_text = get_random_hook(dynamic_csv_path)
-            
+            hook_text = get_random_hook(csv_path)
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             output_filename = f"overlay_16s_{timestamp}_{random.randint(100, 999)}.mp4"
             final_output_path = OUTPUT_DIR / output_filename
@@ -239,18 +268,11 @@ if __name__ == "__main__":
                 session_success += 1
                 total_success_count += 1
                 
-        print(f"\n✅ [เสร็จสิ้นรอบนี้] หมวด {category_name} เจนสำเร็จ: {session_success}/{num_clips} คลิป")
+        print(f"✅ [เสร็จสิ้นคิวที่ {task_idx}] หมวด {cat_name} เจนสำเร็จ: {session_success}/{num_clips} คลิป")
 
-        # 🟢 [ส่วนที่เพิ่มใหม่] ถามผู้ใช้ว่าต้องการทำสินค้าอื่นต่อหรือไม่
-        continue_choice = input("\n👉 ต้องการสร้างวิดีโอหมวดหมู่สินค้าอื่นต่อไหม? (y/n หรือกด Enter เพื่อทำต่อ, พิมพ์ n เพื่อออก): ").strip().lower()
-        
-        # ถ้าพิมพ์ n, no หรือ ไม่ ระบบจะหยุดทำงาน
-        if continue_choice in ['n', 'no', 'ไม่', 'exit', 'quit']:
-            break
-
-    # สรุปผลรวมเมื่อผู้ใช้เลือกออกจากระบบ
+    # สรุปผลรวมเมื่อทำครบทุกคิว
     print("\n=======================================================")
-    print(f"🎉 [สายพานหยุดรัน] เจนผ่านสำเร็จรวมทั้งหมด: {total_success_count} คลิป")
+    print(f"🎉 [สายพานหยุดรัน] เจนผ่านสำเร็จรวมทั้งหมด: {total_success_count}/{total_requested} คลิป")
     print(f"⏱️ เวลาที่ใช้รวมทั้งสิ้น: {(datetime.now() - program_start_time).total_seconds():.2f} วินาที")
     print(f"📂 เปิดดูผลงานที่: {OUTPUT_DIR}")
     print("=======================================================")
